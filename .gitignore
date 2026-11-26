@@ -1,0 +1,26 @@
+# Runtime logs
+*.log
+logs/
+
+# Build output and dependencies
+**/target/
+**/build/
+**/dist/
+**/dist-ssr/
+**/node_modules/
+**/coverage/
+*.class
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+**/application-local.yml
+
+# Local editor and OS state
+.DS_Store
+Thumbs.db
+**/.idea/workspace.xml
+**/.idea/shelf/
+**/.idea/httpRequests/
+**/.idea/dataSources*

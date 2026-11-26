@@ -1,0 +1,208 @@
+spring:
+  application:
+    name: testrag
+  profiles:
+    # 本地默认加载 application-local.yml；部署时用 SPRING_PROFILES_ACTIVE=prod 覆盖
+    default: local
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${DB_URL}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+  # Redis（Sa-Token 会话持久化 + 通用缓存 + Redisson 信号量）
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: ${REDIS_TIMEOUT:5000ms}
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+          max-wait: 3000ms
+  # 文档上传大小限制（知识库上传必需）
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+
+server:
+  port: ${SERVER_PORT:8090}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 主配置不打印完整 SQL；本地调试由 application-local.yml 覆盖为 StdOutImpl
+    log-impl: ${MYBATIS_LOG_IMPL:org.apache.ibatis.logging.slf4j.Slf4jImpl}
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# RocketMQ：文档分块异步链路 + 知识库删除级联清理
+rocketmq:
+  name-server: ${ROCKETMQ_NAME_SERVER:127.0.0.1:9876}
+  producer:
+    group: ${ROCKETMQ_PRODUCER_GROUP:testrag-producer_pg}
+    send-message-timeout: ${ROCKETMQ_SEND_TIMEOUT_MS:5000}
+
+rag:
+  # 对象存储：S3 兼容（RustFS），文档上传/预览/源文件下载
+  storage:
+    type: ${STORAGE_TYPE:s3}
+    kb-bucket: ${S3_KB_BUCKET:testrag-sources}
+    asset-bucket: ${S3_ASSET_BUCKET:testrag-assets}
+    s3:
+      endpoint: ${S3_ENDPOINT}
+      access-key: ${S3_ACCESS_KEY}
+      secret-key: ${S3_SECRET_KEY}
+      region: ${S3_REGION:us-east-1}
+      path-style: ${S3_PATH_STYLE:true}
+      public-url: ${S3_PUBLIC_URL:}
+  # 向量库：复用 testrag 库的 pgvector 扩展
+  vector:
+    type: pg
+  # 知识图谱：LightRAG 负责实体/关系抽取，Neo4j 保存图数据
+  graph:
+    # 演示环境默认关闭；需要恢复时设置 RAG_GRAPH_TYPE=lightrag
+    type: ${RAG_GRAPH_TYPE:none}
+    lightrag:
+      base-url: ${LIGHTRAG_BASE_URL:http://127.0.0.1:9621}
+      api-key: ${LIGHTRAG_API_KEY:}
+      # hybrid 只取图结构证据，避免与 pgvector 通道重复
+      query-mode: ${LIGHTRAG_QUERY_MODE:hybrid}
+      timeout-seconds: ${LIGHTRAG_TIMEOUT_SECONDS:30}
+      document-page-size: 200
+  default:
+    collection-name: testrag_default_store
+    dimension: 1536                    # 与下方 embedding 模型维度一致
+    metric-type: COSINE
+  # 文档上传信号量（Redisson 实现，复用 Redis）
+  semaphore:
+    document-upload:
+      name: rag:document:upload
+      max-concurrent: 10
+      max-wait-seconds: 5
+      lease-seconds: 300
+  # 知识库定时刷新调度
+  knowledge:
+    schedule:
+      scan-delay-ms: 10000
+      lock-seconds: 900
+      batch-size: 20
+      min-interval-seconds: 60
+  # 基础问答：向量 + BM25 + 知识图谱三路召回 → RRF → cross-encoder → LLM
+  qa:
+    vector-top-k: 30
+    bm25-top-k: 30
+    graph-top-k: 30
+    rrf-top-k: 30
+    rerank-top-k: 5
+    rrf-k: 60
+    vector-weight: 1.0
+    bm25-weight: 1.0
+    graph-weight: 1.0
+    max-chunk-chars: 3000
+    max-context-chars: 12000
+    max-question-chars: 4000
+    max-system-prompt-chars: 8000
+  # 意图识别：LLM 只负责打分，后端负责过滤、限额、澄清与路由
+  intent:
+    min-score: 0.55
+    clarify-threshold: 0.35
+    ambiguity-margin: 0.03
+    max-intents-per-sub-question: 2
+    max-total-intents: 5
+    max-sub-questions: 5
+    classification-timeout-seconds: 25
+  # MCP Client：启动时连接服务并读取 tools/list，按工具 ID 注册执行器
+  mcp:
+    enabled: ${RAG_MCP_ENABLED:true}
+    client-name: testrag-backend
+    client-version: 1.0.0
+    connect-timeout-seconds: 5
+    request-timeout-seconds: 30
+    servers:
+      - name: testrag-local
+        url: ${MCP_SERVER_URL:http://127.0.0.1:9099/mcp}
+  # 会话记忆：达到阈值后独立调用 CONVERSATION_SUMMARY 槽位
+  memory:
+    recent-message-limit: 8
+    summary-trigger-messages: 14
+    summary-keep-recent-messages: 8
+    summary-max-chars: 800
+  # 图片解析（6.1e）：入库期 VLM 图生文，描述进 embedding 负责召回
+  image-parse:
+    # 图生文引导提示词：要求 VLM 输出中文描述 + 图中文字 OCR
+    description-prompt: 请用中文详细描述这张图片的内容；若图中包含文字，请逐字识别并完整列出（OCR）。先给出整体内容描述，再用"图中文字："另起一段列出识别到的所有文字。
+    max-output-tokens: 1024
+    # 文档内嵌图是否也做图生文；关掉则内嵌图向量文本回落成一条 URL，等于永远召回不到
+    embedded-describe-enabled: ${RAG_EMBEDDED_DESCRIBE_ENABLED:true}
+
+# MinerU SaaS 版面解析（6.1d，PDF/Word/PPT/Excel 保真档）；未配 api-key 不影响启动，仅运行期解析时报错
+mineru:
+  api-url: ${MINERU_API_URL:https://mineru.net/api/v4}
+  api-key: ${MINERU_API_KEY:}
+  poll-interval-seconds: ${MINERU_POLL_INTERVAL_SECONDS:5}
+  timeout-seconds: ${MINERU_TIMEOUT_SECONDS:300}
+  enable-table: ${MINERU_ENABLE_TABLE:true}
+  enable-formula: ${MINERU_ENABLE_FORMULA:true}
+  # 注意：yaml 键为 ocr（非 is-ocr），Spring 依据 setter setOcr 识别
+  ocr: ${MINERU_OCR:false}
+  language: ${MINERU_LANGUAGE:ch}
+  # 全局 outstanding 任务上限，防止打爆 SaaS
+  concurrency-limit: ${MINERU_CONCURRENCY_LIMIT:16}
+  semaphore-name: ${MINERU_SEMAPHORE_NAME:testrag:mineru:parse}
+  max-wait-seconds: ${MINERU_MAX_WAIT_SECONDS:30}
+  # 许可自动释放时间，需大于 timeout-seconds
+  lease-seconds: ${MINERU_LEASE_SECONDS:900}
+
+ai:
+  providers:
+    siliconflow:
+      url: ${SILICONFLOW_API_URL:https://api.siliconflow.cn}
+      api-key: ${SILICONFLOW_API_KEY:}
+      endpoints:
+        chat: /v1/chat/completions
+        embedding: /v1/embeddings
+        rerank: /v1/rerank
+  # 视觉大模型（6.1e 图生文）：模型走 SiliconFlow 的 chat 端点，凭证复用 ai.providers.siliconflow
+  vlm:
+    model: Qwen/Qwen2.5-VL-32B-Instruct
+  embedding:
+    default-model: qwen-emb-8b
+    candidates:
+      - id: qwen-emb-8b
+        provider: siliconflow
+        model: Qwen/Qwen3-Embedding-8B
+        dimension: ${rag.default.dimension}
+        priority: 1
+  # 基础问答的文本生成模型
+  chat:
+    model: Qwen/Qwen2.5-7B-Instruct
+    temperature: 0.2
+    max-tokens: 1024
+  # 向量 + BM25 融合后的交叉编码器重排模型
+  rerank:
+    model: BAAI/bge-reranker-v2-m3
+
+testrag:
+  engine:
+    type: workflow
+
+sa-token:
+  # token 名称（同时也是前端请求头名称，与 WebConfig 暴露的 Authorization 头一致）
+  token-name: Authorization
+  # 默认 8 小时无操作有效，可通过环境变量为生产环境单独配置
+  timeout: ${SA_TOKEN_TIMEOUT:28800}
+  active-timeout: ${SA_TOKEN_ACTIVE_TIMEOUT:7200}
+  is-concurrent: ${SA_TOKEN_IS_CONCURRENT:false}
+  # token 风格：simple-uuid（短一点，Redis key 更好看）
+  token-style: simple-uuid
+  # 前后端分离：不读写 Cookie，统一走 Authorization 请求头
+  is-read-cookie: false
+  is-log: false

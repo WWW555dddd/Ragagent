@@ -1,0 +1,157 @@
+/* ========== AI 问答助手管理端 · 全局科技感主题 ========== */
+:root {
+  /* 主色板：深空蓝 + 赛博青 */
+  --bg-deep: #060a14;
+  --bg-base: #0a0f1e;
+  --bg-panel: #0e1628;
+  --bg-panel-2: #111c33;
+  --bg-hover: rgba(56, 189, 248, 0.08);
+
+  --primary: #22d3ee;
+  --primary-2: #3b82f6;
+  --primary-3: #8b5cf6;
+  --gradient-primary: linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #8b5cf6 100%);
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+
+  --text-1: #e6edf7;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+
+  --border: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(56, 189, 248, 0.35);
+
+  --glow-cyan: 0 0 18px rgba(34, 211, 238, 0.35);
+  --glow-soft: 0 0 42px rgba(59, 130, 246, 0.18);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+
+  --sidebar-w: 240px;
+  --topbar-h: 64px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-1);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.45);
+}
+
+/* 通用玻璃卡片 */
+.glass-card {
+  background: linear-gradient(160deg, rgba(17, 28, 51, 0.85), rgba(10, 15, 30, 0.9));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--glow-soft);
+}
+
+/* 科技感渐变文字 */
+.gradient-text {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 通用输入框 */
+.tech-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(6, 10, 20, 0.6);
+  color: var(--text-1);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+}
+.tech-input::placeholder {
+  color: var(--text-3);
+}
+.tech-input:focus {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12), var(--glow-cyan);
+  background: rgba(6, 10, 20, 0.85);
+}
+
+/* 通用按钮 */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--gradient-primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.25s, filter 0.2s;
+  box-shadow: 0 4px 18px rgba(34, 211, 238, 0.3);
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 26px rgba(34, 211, 238, 0.45);
+}
+.btn-primary:active {
+  transform: translateY(0);
+}
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 淡入动画 */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-up {
+  animation: fade-up 0.5s ease both;
+}
