@@ -6,15 +6,15 @@ TestRAG 是一个面向企业知识库场景的 RAG（Retrieval-Augmented Genera
 
 **文档上传 → 异步解析 → 结构化分块 → 向量化入库 → 意图识别与路由 → 混合检索 → 重排 → 大模型生成 → 引用与链路追踪**
 
-> 架构图使用 Mermaid 编写，GitHub 会自动渲染。完整部署步骤见 [DEPLOYMENT.md](./DEPLOYMENT.md)。
+> 项目使用原始架构与功能图，完整部署步骤见 [DEPLOYMENT.md](./DEPLOYMENT.md)。
 
 ## 目录
 
 - [项目能力](#项目能力)
-- [一级功能结构](#一级功能结构)
-- [二级功能结构](#二级功能结构)
-- [系统总体架构](#系统总体架构)
-- [核心业务链路](#核心业务链路)
+- [原始功能图](#原始功能图)
+- [一级功能图](#一级功能图)
+- [二级功能图](#二级功能图)
+- [系统架构说明](#系统架构说明)
 - [仓库目录](#仓库目录)
 - [技术栈](#技术栈)
 - [核心设计](#核心设计)
@@ -35,270 +35,109 @@ TestRAG 是一个面向企业知识库场景的 RAG（Retrieval-Augmented Genera
 - **可观测链路**：问答返回检索命中数、路由模式、重写问题、选中意图、耗时和引用片段。
 - **可选能力降级**：知识图谱不可用时继续使用向量与 BM25 检索；MCP 默认可按部署环境关闭。
 
-## 一级功能结构
+## 原始功能图
 
-一级功能按用户可感知的业务域划分。管理端采用左侧导航，知识库、问答、智能体、意图及系统管理共同围绕企业知识的生产和消费展开。
+以下图片均为原始项目图片，文件保存在 [`docs/images/architecture/`](./docs/images/architecture/) 中，未做重绘、裁剪或格式转换。
 
-```mermaid
-flowchart TB
-    U[企业用户 / 管理员]
+### 总体链路
 
-    U --> A[认证与用户管理]
-    U --> B[知识库管理]
-    U --> C[智能问答与对话]
-    U --> D[智能体与意图管理]
-    U --> E[知识图谱与 MCP 扩展]
-    U --> F[运营与系统管理]
+![总体链路](./docs/images/architecture/总体链路.png)
 
-    A --> A1[登录 / 会话 / 修改密码]
-    A --> A2[用户创建、启停与角色管理]
+<p align="center"><sub>原图：总体链路.png</sub></p>
 
-    B --> B1[知识库生命周期]
-    B --> B2[文档上传与预览]
-    B --> B3[分块、向量与定时更新]
+### 一级功能图
 
-    C --> C1[知识库问答]
-    C --> C2[历史会话与推荐问题]
-    C --> C3[引用与链路追踪]
+#### 知识库链路
 
-    D --> D1[智能体档案与提示词]
-    D --> D2[意图树与执行路由]
-    D --> D3[关键词映射与问题重写]
+![知识库链路](./docs/images/architecture/一级-知识库链路.png)
 
-    E --> E1[LightRAG / Neo4j 知识图谱]
-    E --> E2[MCP 工具发现与执行]
+<p align="center"><sub>原图：一级-知识库链路.png</sub></p>
 
-    F --> F1[总体情况]
-    F --> F2[系统配置与部署]
-```
+#### 意图映射
 
-## 二级功能结构
+![意图映射](./docs/images/architecture/一级-意图映射.png)
 
-### 用户与系统
+<p align="center"><sub>原图：一级-意图映射.png</sub></p>
 
-```mermaid
-flowchart LR
-    SYS[治理与系统]
-    SYS --> DASH[总体情况]
-    SYS --> AUTH[认证]
-    SYS --> USER[用户管理]
-    SYS --> CONFIG[运行配置]
+#### 关键词映射
 
-    AUTH --> A1[账号密码登录]
-    AUTH --> A2[Authorization 会话]
-    AUTH --> A3[退出登录]
-    AUTH --> A4[当前用户校验]
+![关键词映射](./docs/images/architecture/一级-关键词映射.png)
 
-    USER --> U1[用户列表]
-    USER --> U2[新增与编辑]
-    USER --> U3[启用与停用]
-    USER --> U4[管理员权限]
+<p align="center"><sub>原图：一级-关键词映射.png</sub></p>
 
-    CONFIG --> C1[模型与 API Key]
-    CONFIG --> C2[检索引擎参数]
-    CONFIG --> C3[图谱与 MCP 开关]
-```
+#### 检索控制
 
-### 知识生产
+![检索控制](./docs/images/architecture/一级-检索控制.png)
 
-```mermaid
-flowchart TB
-    KB[知识库与文档]
+<p align="center"><sub>原图：一级-检索控制.png</sub></p>
 
-    KB --> KBASE[知识库管理]
-    KBASE --> KB1[新建知识库]
-    KBASE --> KB2[编辑知识库]
-    KBASE --> KB3[Collection 绑定]
-    KBASE --> KB4[删除与资源清理]
+#### 记忆管理
 
-    KB --> DOC[文档管理]
-    DOC --> DOC1[上传文件]
-    DOC --> DOC2[解析与分块]
-    DOC --> DOC3[原文预览与下载]
-    DOC --> DOC4[处理日志与状态]
-    DOC --> DOC5[定时刷新]
+![记忆管理](./docs/images/architecture/一级-记忆管理.png)
 
-    KB --> CHUNK[分块与向量]
-    CHUNK --> CH1[结构化 Block]
-    CHUNK --> CH2[按预算切块]
-    CHUNK --> CH3[Embedding]
-    CHUNK --> CH4[pgvector 索引]
-    CHUNK --> CH5[可选图谱同步]
-```
+<p align="center"><sub>原图：一级-记忆管理.png</sub></p>
 
-### 问答与智能体
+### 二级功能图
 
-```mermaid
-flowchart TB
-    QA[问答与智能体]
+#### 知识库初始化与并发控制
 
-    QA --> ASK[智能问答]
-    ASK --> Q1[问题校验]
-    ASK --> Q2[关键词重写]
-    ASK --> Q3[意图识别]
-    ASK --> Q4[混合检索与重排]
-    ASK --> Q5[答案生成]
-    ASK --> Q6[引用与 Trace]
+Redisson 分布式锁用于多实例初始化互斥。
 
-    QA --> CHAT[会话]
-    CHAT --> H1[历史会话]
-    CHAT --> H2[最近消息]
-    CHAT --> H3[历史摘要]
-    CHAT --> H4[推荐问题]
+![Redisson 创建知识库](./docs/images/architecture/redission创建知识库.png)
 
-    QA --> AGENT[智能体]
-    AGENT --> G1[档案与激活]
-    AGENT --> G2[提示词槽位]
-    AGENT --> G3[内置智能体保护]
+<p align="center"><sub>原图：redission创建知识库.png</sub></p>
 
-    QA --> INTENT[意图管理]
-    INTENT --> I1[DOMAIN 领域]
-    INTENT --> I2[CATEGORY 分类]
-    INTENT --> I3[TOPIC 主题]
-    INTENT --> I4[KB / SYSTEM / MCP 路由]
-    INTENT --> I5[关键词映射]
-    INTENT --> I6[意图树可视化]
-```
+知识库删除与文档上传通过状态机进行并发控制。
 
-## 系统总体架构
+![知识库上传并发控制](./docs/images/architecture/知识库二级-知识库上传并发.png)
+
+<p align="center"><sub>原图：知识库二级-知识库上传并发.png</sub></p>
+
+#### 文档解析
+
+![文档解析](./docs/images/architecture/知识库二级-文档解析.png)
+
+<p align="center"><sub>原图：知识库二级-文档解析.png</sub></p>
+
+MinerU PDF 解析使用 Redis 可过期信号量进行限流。
+
+![MinerU 解析 PDF](./docs/images/architecture/mineru解析PDF.png)
+
+<p align="center"><sub>原图：mineru解析PDF.png</sub></p>
+
+#### Chunk 与 Embedding
+
+![Chunk 策略](./docs/images/architecture/知识库二级-chunk策略.png)
+
+<p align="center"><sub>原图：知识库二级-chunk策略.png</sub></p>
+
+![Embedding](./docs/images/architecture/知识库二级-embedding.png)
+
+<p align="center"><sub>原图：知识库二级-embedding.png</sub></p>
+
+#### 删除与异步清理
+
+![RocketMQ 删除清理](./docs/images/architecture/知识库二级-删除rocketmq.png)
+
+<p align="center"><sub>原图：知识库二级-删除rocketmq.png</sub></p>
+
+#### 意图解析与 MCP
+
+![意图解析二级 MCP](./docs/images/architecture/意图解析二级-MCP.png)
+
+<p align="center"><sub>原图：意图解析二级-MCP.png</sub></p>
+
+## 系统架构说明
 
 系统采用前后端分离和分层模块化设计。前端负责管理控制台和交互，Spring Boot 后端负责领域编排与 RAG 工作流，独立 MCP Server 负责工具协议服务，PostgreSQL、Redis、对象存储和消息队列负责持久化与基础设施能力。
 
-```mermaid
-flowchart TB
-    subgraph Client[客户端层]
-        Browser[浏览器]
-        Vue[Vue 3 管理控制台]
-        Browser --> Vue
-    end
-
-    subgraph Edge[接入层]
-        Nginx[Nginx / Vite Dev Proxy]
-    end
-
-    subgraph Backend[Spring Boot 后端 :8090]
-        API[REST Controller]
-        AUTH[Sa-Token 鉴权]
-        KB[知识库领域]
-        INGEST[解析 / 分块 / 入库内核]
-        INTENT[意图识别与路由]
-        RAG[混合检索与融合]
-        QA[问答编排]
-        MEMORY[会话记忆]
-        AGENT[智能体与提示词]
-        MCPC[MCP Client]
-    end
-
-    subgraph Data[数据与中间件]
-        PG[(PostgreSQL + pgvector)]
-        Redis[(Redis)]
-        S3[(S3 / MinIO)]
-        MQ[(RocketMQ)]
-    end
-
-    subgraph External[外部能力]
-        MinerU[MinerU SaaS]
-        LLM[SiliconFlow<br/>Chat / Embedding / Rerank / VLM]
-        Graph[LightRAG + Neo4j<br/>可选]
-        MCPS[MCP Server :9099<br/>可选]
-    end
-
-    Vue --> Nginx --> API
-    API --> AUTH
-    API --> KB
-    API --> QA
-    API --> AGENT
-    KB --> INGEST
-    QA --> INTENT --> RAG --> QA
-    QA --> MEMORY
-    MCPC --> MCPS
-
-    KB --> S3
-    KB --> MQ --> INGEST
-    INGEST --> PG
-    QA --> PG
-    INTENT --> Redis
-    AUTH --> Redis
-    KB --> Redis
-
-    INGEST --> MinerU
-    INGEST --> LLM
-    RAG --> LLM
-    RAG --> Graph
-```
-
-## 核心业务链路
-
-### 文档入库链路
-
-文档上传接口只负责接收文件、识别基础信息和创建异步任务。耗时的解析、分块、向量化和索引写入由消费者完成，避免 HTTP 请求长时间占用。
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as 管理员
-    participant FE as Vue 前端
-    participant API as 文档 Controller
-    participant Store as S3 / MinIO
-    participant MQ as RocketMQ
-    participant Worker as 分块消费者
-    participant Kernel as IngestionKernel
-    participant Model as Embedding / VLM
-    participant DB as PostgreSQL + pgvector
-
-    User->>FE: 选择知识库并上传文件
-    FE->>API: POST 文档上传
-    API->>Store: 保存原始文件
-    API->>DB: 创建文档与分块任务记录
-    API->>MQ: 发送异步处理消息
-    API-->>FE: 返回上传结果
-    MQ->>Worker: 投递分块任务
-    Worker->>Store: 读取原始文件
-    Worker->>Kernel: 执行统一摄取内核
-    Kernel->>Kernel: ① 识别 MIME
-    Kernel->>Kernel: ② 按格式和档位解析
-    Kernel->>Kernel: ③ 生成结构化 Block 与 Chunk
-    Kernel->>Model: ④ 批量生成 Embedding
-    Kernel->>DB: ⑤ 写入分块与向量
-    Worker->>DB: 更新任务状态与处理日志
-```
-
-### 问答与智能体链路
-
-问答主流程采用确定性编排：大模型参与问题理解、意图打分、参数提取和答案生成，但权限、阈值、召回数量、路由和降级规则由后端控制。
-
-```mermaid
-flowchart LR
-    Q[用户问题] --> V[参数与长度校验]
-    V --> RW[关键词映射<br/>问题重写]
-    RW --> IR[意图识别<br/>子问题拆分]
-    IR --> CL{需要澄清?}
-    CL -- 是 --> ASK[返回澄清问题]
-    CL -- 否 --> RT{执行路由}
-
-    RT -- 无命中 --> FB[回退当前知识库]
-    RT -- KB --> KB[绑定 Collection]
-    RT -- MCP --> MT[发现工具<br/>提取参数<br/>执行工具]
-    RT -- SYSTEM --> SP[系统提示词]
-
-    FB --> RET
-    KB --> RET[三路并行召回]
-    RET --> VEC[Vector / pgvector]
-    RET --> BM25[BM25]
-    RET --> GRAPH[Knowledge Graph]
-    VEC --> RRF
-    BM25 --> RRF
-    GRAPH --> RRF
-    RRF[RRF 融合] --> RERANK[Cross-Encoder 重排]
-
-    RERANK --> CTX[知识上下文]
-    MT --> CTX
-    SP --> CTX
-    CTX --> MEM[最近消息 + 历史摘要]
-    MEM --> LLM[大模型生成]
-    LLM --> OUT[答案 / 引用 / Trace]
-    OUT --> PERSIST[保存会话与记忆]
-```
+| 层次 | 主要组成 | 职责 |
+| --- | --- | --- |
+| 前端 | Vue 3、Vite、Vue Router、Axios、AntV G6 | 管理控制台、知识库页面、问答页面、意图树和知识图谱交互 |
+| 后端 | Spring Boot、REST Controller、领域 Service | 鉴权、知识库编排、意图路由、RAG 与 MCP Client |
+| 数据层 | PostgreSQL、pgvector、Redis | 业务数据、分块向量、会话、缓存和分布式锁 |
+| 基础设施 | RocketMQ、S3 / MinIO | 异步文档处理和原始文件存储 |
+| 外部能力 | SiliconFlow、MinerU、LightRAG、MCP Server | 模型推理、版面解析、知识图谱和工具调用 |
 
 ## 仓库目录
 
@@ -332,7 +171,9 @@ Ragagent/
 │     ├─ router/                    路由与登录守卫
 │     └─ views/                     知识库、问答、意图、智能体等页面
 ├─ mcp-server/                      独立 Spring Boot MCP Server
-├─ docs/                            资源评估等设计文档
+├─ docs/
+│  ├─ images/architecture/          项目原始架构与功能图
+│  └─ *.md                         资源评估等设计文档
 ├─ DEPLOYMENT.md                   云服务器演示部署说明
 └─ README.md                       项目架构与使用说明
 ```
